@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Intelligent Game Agent</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            text-align: center;
+            background: linear-gradient(to right, #667eea, #764ba2);
+            color: white;
+        }
+
+        h1 {
+            margin-top: 20px;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 110px);
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .cell {
+            width: 110px;
+            height: 110px;
+            font-size: 40px;
+            font-weight: bold;
+            background: #ddd;
+            color: #333;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .cell:hover {
+            transform: scale(1.1);
+        }
+
+        #status {
+            margin-top: 20px;
+            font-size: 22px;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 12px 25px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            background: #ff9800;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #e68900;
+        }
+
+        .score {
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>🤖 Intelligent Game Agent</h1>
+
+
+<div class="board" id="board"></div>
+
+<div id="status"></div>
+
+<button onclick="restartGame()">Restart Game</button>
+
+<div class="score">
+    <p>Player (X): <span id="pScore">0</span></p>
+    <p>AI (O): <span id="aScore">0</span></p>
+</div>
+
+<script>
+
+let board = ["","","","","","","","",""];
+let human = "X";
+let ai = "O";
+let gameOver = false;
+
+let pScore = 0;
+let aScore = 0;
+
+const boardDiv = document.getElementById("board");
+const statusDiv = document.getElementById("status");
+
+function render() {
+    boardDiv.innerHTML = "";
+    board.forEach((v,i)=>{
+        let cell = document.createElement("div");
+        cell.className = "cell";
+        cell.innerText = v;
+        cell.onclick = ()=>move(i);
+        boardDiv.appendChild(cell);
+    });
+}
+
+function move(i){
+    if(board[i] || gameOver) return;
+
+    board[i] = human;
+    render();
+
+    if(!end()){
+        setTimeout(()=>{
+            let best = minimax(board,0,-Infinity,Infinity,true);
+            board[best.index] = ai;
+            render();
+            end();
+        },300);
+    }
+}
+
+function win(b){
+    let w = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+    ];
+    for(let [a,b1,c] of w){
+        if(b[a] && b[a]==b[b1] && b[a]==b[c]) return b[a];
+    }
+}
+
+function end(){
+    let w = win(board);
+
+    if(w){
+        gameOver = true;
+        if(w==human){
+            statusDiv.innerText="🎉 You Win!";
+            pScore++;
+        } else {
+            statusDiv.innerText="🤖 AI Wins!";
+            aScore++;
+        }
+        updateScore();
+        return true;
+    }
+
+    if(!board.includes("")){
+        statusDiv.innerText="🤝 It's a Draw!";
+        gameOver = true;
+        return true;
+    }
+}
+
+function updateScore(){
+    document.getElementById("pScore").innerText = pScore;
+    document.getElementById("aScore").innerText = aScore;
+}
+
+function minimax(b,d,a,beta,max){
+    let w = win(b);
+
+    if(w==ai) return {score:10-d};
+    if(w==human) return {score:d-10};
+    if(!b.includes("")) return {score:0};
+
+    let best = {score:max?-Infinity:Infinity};
+
+    for(let i=0;i<9;i++){
+        if(!b[i]){
+            b[i] = max?ai:human;
+            let val = minimax(b,d+1,a,beta,!max).score;
+            b[i] = "";
+
+            if(max){
+                if(val>best.score){best={score:val,index:i};}
+                a = Math.max(a,val);
+            } else {
+                if(val<best.score){best={score:val,index:i};}
+                beta = Math.min(beta,val);
+            }
+
+            if(beta<=a) break;
+        }
+    }
+    return best;
+}
+
+function restartGame(){
+    board = ["","","","","","","","",""];
+    gameOver = false;
+    statusDiv.innerText="";
+    render();
+}
+
+render();
+
+</script>
+
+</body>
+</html>
